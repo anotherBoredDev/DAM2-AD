@@ -9,15 +9,21 @@ La aplicación actual no utiliza una base de datos ni implementa acceso JDBC.
 ## Tecnologías y organización
 
 - Java 21 y Maven.
-- Las clases de la aplicación están en el paquete
-  `es.iesluisbraille.accesodatos`.
+- El paquete base es `es.iesluisbraille.accesodatos`; `Main` permanece en este
+  paquete como punto de entrada y lugar de composición de dependencias.
+- Las clases se organizan en subpaquetes según su responsabilidad:
+  - `entidades`: `Cliente` y `Pago`.
+  - `gestores`: `ClienteGestor` y `PagoGestor`.
+  - `almacenamiento`: la interfaz genérica `Almacenamiento<T>`.
+  - `almacenamiento.csv` y `almacenamiento.json`: implementaciones de almacenamiento
+    para cada entidad y formato.
+  - `consola`: `MenuPrincipal` y `LectorConsola`.
+  - `migracion`: `MigracionCsvToJson` y `ResultadoMigracion`.
 - Los ficheros de datos de la ejecución normal se guardan en `datos/`.
-- No hay una separación de clases mediante subpaquetes: las responsabilidades se
-  distinguen por las clases y sus colaboraciones.
 
 ## Componentes
 
-### `Main`
+### `Main` (`es.iesluisbraille.accesodatos`)
 
 Punto de entrada y lugar donde se construyen y conectan las dependencias:
 
@@ -32,7 +38,7 @@ Punto de entrada y lugar donde se construyen y conectan las dependencias:
 También contiene el flujo de interacción que pregunta si se desea migrar y,
 cuando corresponde, solicita el directorio de los ficheros CSV.
 
-### `MenuPrincipal`
+### `MenuPrincipal` (`es.iesluisbraille.accesodatos.consola`)
 
 Controla el flujo de interacción por consola: muestra las opciones, recoge los
 datos necesarios, llama a los gestores y presenta sus resultados.
@@ -44,13 +50,13 @@ procesar un pago comprueba que haya clientes y que exista el cliente seleccionad
 
 No realiza la carga ni el guardado de las colecciones persistentes.
 
-### `LectorConsola`
+### `LectorConsola` (`es.iesluisbraille.accesodatos.consola`)
 
 Helper utilizado por `MenuPrincipal` y por el flujo de migración para leer
 entradas y repetir la petición cuando el formato no es válido. Ofrece lectura de
 cadenas, enteros, decimales y fechas.
 
-### `ClienteGestor` y `PagoGestor`
+### `ClienteGestor` y `PagoGestor` (`es.iesluisbraille.accesodatos.gestores`)
 
 Mantienen colecciones de sus entidades en memoria. Al construirse, cargan esas
 colecciones llamando a `obtenerTodos()` del almacenamiento recibido.
@@ -68,7 +74,7 @@ específica, lo que permite conectarlos con las implementaciones CSV o JSON.
 Las consultas de colección devuelven las colecciones mantenidas internamente por
 los gestores; no se entrega una copia defensiva.
 
-### `Almacenamiento<T>`
+### `Almacenamiento<T>` (`es.iesluisbraille.accesodatos.almacenamiento`)
 
 Interfaz genérica para leer y guardar datos. Define operaciones para comprobar si
 existe el fichero de almacenamiento, guardar una entidad, guardar una colección
@@ -76,7 +82,7 @@ y obtener todas las entidades.
 
 No define operaciones de actualización, borrado ni búsqueda por identificador.
 
-### Implementaciones de almacenamiento
+### Implementaciones de almacenamiento (`almacenamiento.csv` y `almacenamiento.json`)
 
 Hay implementaciones CSV y JSON para cada entidad:
 
@@ -98,7 +104,7 @@ Los errores de entrada/salida de los almacenamientos se comunican mediante
 mensajes en consola; la interfaz no define un resultado o una excepción de
 almacenamiento común.
 
-### Entidades
+### Entidades (`es.iesluisbraille.accesodatos.entidades`)
 
 - `Cliente`: contiene `id`, `nombre`, `telefono` y `matricula`.
 - `Pago`: contiene `id`, `idCliente`, `fecha`, `importe`, `litros` y
@@ -111,7 +117,7 @@ cargado y sumándole uno.
 `Pago` representa un pago asociado a un cliente mediante su identificador, no
 mediante una referencia directa a un objeto `Cliente`.
 
-### Migración CSV a JSON
+### Migración CSV a JSON (`es.iesluisbraille.accesodatos.migracion`)
 
 `MigracionCsvToJson` coordina la lectura de clientes y pagos mediante las
 implementaciones CSV y su escritura mediante las implementaciones JSON.
