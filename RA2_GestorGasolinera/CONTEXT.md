@@ -9,6 +9,7 @@ La aplicación actual no utiliza una base de datos ni implementa acceso JDBC.
 ## Tecnologías y organización
 
 - Java 21 y Maven.
+- Pruebas con JUnit Jupiter 5.12.2, ejecutadas mediante Maven Surefire 3.5.3.
 - El paquete base es `es.iesluisbraille.accesodatos`; `Main` permanece en este
   paquete como punto de entrada y lugar de composición de dependencias.
 - Las clases se organizan en subpaquetes según su responsabilidad:
@@ -20,6 +21,20 @@ La aplicación actual no utiliza una base de datos ni implementa acceso JDBC.
   - `consola`: `MenuPrincipal`, `LectorConsola` y `AsistenteMigracionCsvJson`.
   - `migracion`: `MigracionCsvToJson` y `ResultadoMigracion`.
 - Los ficheros de datos de la ejecución normal se guardan en `datos/`.
+
+## Pruebas automatizadas
+
+Las pruebas se encuentran en `src/test/java`, organizadas según los paquetes de
+producción, y se ejecutan con `mvn test`. La suite actual contiene 23 pruebas:
+
+- Los gestores se prueban con `AlmacenamientoEnMemoria`, un doble de prueba que
+  permite verificar carga, reglas de negocio y guardado sin acceder a ficheros.
+- Los almacenamientos CSV y JSON se prueban mediante escritura y lectura en
+  directorios temporales.
+- La migración verifica el origen CSV y el destino JSON en rutas separadas, además
+  del comportamiento ante destinos completos o parciales.
+- `LectorConsola` y `AsistenteMigracionCsvJson` se prueban con entradas de consola
+  controladas mediante `Scanner`.
 
 ## Componentes
 
