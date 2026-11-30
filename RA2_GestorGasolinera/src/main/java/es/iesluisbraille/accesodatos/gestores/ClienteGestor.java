@@ -1,4 +1,7 @@
-package es.iesluisbraille.accesodatos;
+package es.iesluisbraille.accesodatos.gestores;
+
+import es.iesluisbraille.accesodatos.almacenamiento.Almacenamiento;
+import es.iesluisbraille.accesodatos.entidades.Cliente;
 
 import java.util.ArrayList;
 import java.util.List;

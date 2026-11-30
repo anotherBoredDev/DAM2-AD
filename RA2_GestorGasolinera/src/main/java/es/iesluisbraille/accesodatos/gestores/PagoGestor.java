@@ -1,4 +1,7 @@
-package es.iesluisbraille.accesodatos;
+package es.iesluisbraille.accesodatos.gestores;
+
+import es.iesluisbraille.accesodatos.almacenamiento.Almacenamiento;
+import es.iesluisbraille.accesodatos.entidades.Pago;
 
 import java.time.LocalDate;
 import java.util.LinkedList;

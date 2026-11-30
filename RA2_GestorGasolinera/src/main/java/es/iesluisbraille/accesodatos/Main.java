@@ -1,5 +1,17 @@
 package es.iesluisbraille.accesodatos;
 
+import es.iesluisbraille.accesodatos.almacenamiento.Almacenamiento;
+import es.iesluisbraille.accesodatos.almacenamiento.json.ClienteJsonAlmacenamiento;
+import es.iesluisbraille.accesodatos.almacenamiento.json.PagoJsonAlmacenamiento;
+import es.iesluisbraille.accesodatos.consola.LectorConsola;
+import es.iesluisbraille.accesodatos.consola.MenuPrincipal;
+import es.iesluisbraille.accesodatos.entidades.Cliente;
+import es.iesluisbraille.accesodatos.entidades.Pago;
+import es.iesluisbraille.accesodatos.gestores.ClienteGestor;
+import es.iesluisbraille.accesodatos.gestores.PagoGestor;
+import es.iesluisbraille.accesodatos.migracion.MigracionCsvToJson;
+import es.iesluisbraille.accesodatos.migracion.ResultadoMigracion;
+
 import java.util.Scanner;
 
 public class Main {

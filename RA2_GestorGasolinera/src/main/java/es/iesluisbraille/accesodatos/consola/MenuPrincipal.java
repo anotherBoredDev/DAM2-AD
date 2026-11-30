@@ -1,4 +1,9 @@
-package es.iesluisbraille.accesodatos;
+package es.iesluisbraille.accesodatos.consola;
+
+import es.iesluisbraille.accesodatos.entidades.Cliente;
+import es.iesluisbraille.accesodatos.gestores.ClienteGestor;
+import es.iesluisbraille.accesodatos.entidades.Pago;
+import es.iesluisbraille.accesodatos.gestores.PagoGestor;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
