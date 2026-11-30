@@ -17,7 +17,7 @@ La aplicación actual no utiliza una base de datos ni implementa acceso JDBC.
   - `almacenamiento`: la interfaz genérica `Almacenamiento<T>`.
   - `almacenamiento.csv` y `almacenamiento.json`: implementaciones de almacenamiento
     para cada entidad y formato.
-  - `consola`: `MenuPrincipal` y `LectorConsola`.
+  - `consola`: `MenuPrincipal`, `LectorConsola` y `AsistenteMigracionCsvJson`.
   - `migracion`: `MigracionCsvToJson` y `ResultadoMigracion`.
 - Los ficheros de datos de la ejecución normal se guardan en `datos/`.
 
@@ -28,15 +28,16 @@ La aplicación actual no utiliza una base de datos ni implementa acceso JDBC.
 Punto de entrada y lugar donde se construyen y conectan las dependencias:
 
 1. Crea un `Scanner` y un `LectorConsola`.
-2. Crea los almacenamientos JSON de clientes y pagos, configurados para `datos/`.
-3. Si falta alguno de los dos ficheros JSON, ofrece realizar una migración desde
-   CSV.
+2. Define `DIRECTORIO_ALMACENAMIENTO` como ubicación común y crea los almacenamientos
+   JSON de clientes y pagos con ese destino.
+3. Crea `MigracionCsvToJson` con el mismo destino y `AsistenteMigracionCsvJson`
+   con el lector y el migrador; inicia el asistente.
 4. Crea `ClienteGestor` y `PagoGestor`, inyectándoles los almacenamientos JSON.
 5. Crea e inicia `MenuPrincipal`, inyectándole los gestores y el lector.
 6. Cierra el `Scanner` al finalizar.
 
-También contiene el flujo de interacción que pregunta si se desea migrar y,
-cuando corresponde, solicita el directorio de los ficheros CSV.
+`Main` configura las dependencias, pero no contiene la interacción ni las
+comprobaciones del flujo de migración.
 
 ### `MenuPrincipal` (`es.iesluisbraille.accesodatos.consola`)
 
@@ -52,9 +53,16 @@ No realiza la carga ni el guardado de las colecciones persistentes.
 
 ### `LectorConsola` (`es.iesluisbraille.accesodatos.consola`)
 
-Helper utilizado por `MenuPrincipal` y por el flujo de migración para leer
+Helper utilizado por `MenuPrincipal` y `AsistenteMigracionCsvJson` para leer
 entradas y repetir la petición cuando el formato no es válido. Ofrece lectura de
 cadenas, enteros, decimales y fechas.
+
+### `AsistenteMigracionCsvJson` (`es.iesluisbraille.accesodatos.consola`)
+
+Gestiona la interacción de consola para la migración. Consulta al migrador si
+falta alguno de los ficheros JSON de destino; cuando corresponde, pregunta si se
+desea migrar, solicita el directorio CSV de origen e informa de las cantidades
+migradas. No lee ni escribe directamente los datos.
 
 ### `ClienteGestor` y `PagoGestor` (`es.iesluisbraille.accesodatos.gestores`)
 
@@ -76,9 +84,9 @@ los gestores; no se entrega una copia defensiva.
 
 ### `Almacenamiento<T>` (`es.iesluisbraille.accesodatos.almacenamiento`)
 
-Interfaz genérica para leer y guardar datos. Define operaciones para comprobar si
-existe el fichero de almacenamiento, guardar una entidad, guardar una colección
-y obtener todas las entidades.
+Interfaz genérica para guardar una entidad, guardar una colección y obtener
+todas las entidades. No expone comprobaciones de existencia de ficheros, dado que
+son específicas del almacenamiento en archivos.
 
 No define operaciones de actualización, borrado ni búsqueda por identificador.
 
@@ -93,10 +101,12 @@ Hay implementaciones CSV y JSON para cada entidad:
 
 Cada implementación determina la ruta y el formato de su fichero. Las
 implementaciones JSON serializan y leen el formato manualmente; no utilizan una
-biblioteca JSON.
+biblioteca JSON. Las clases JSON exponen `existeFichero()` como capacidad concreta
+que utiliza el migrador, sin incluirla en `Almacenamiento<T>`.
 
-En el flujo normal, `Main` configura las implementaciones JSON con el directorio
-`datos/`. Los gestores guardan las colecciones completas al salir. Los
+En el flujo normal, `Main` define `DIRECTORIO_ALMACENAMIENTO` como `datos/` y
+configura con él las implementaciones JSON utilizadas por los gestores y el
+migrador. Los gestores guardan las colecciones completas al salir. Los
 almacenamientos también ofrecen `guardar(T)`, aunque los gestores actuales no
 lo usan para persistir cada alta inmediatamente.
 
@@ -120,35 +130,36 @@ mediante una referencia directa a un objeto `Cliente`.
 ### Migración CSV a JSON (`es.iesluisbraille.accesodatos.migracion`)
 
 `MigracionCsvToJson` coordina la lectura de clientes y pagos mediante las
-implementaciones CSV y su escritura mediante las implementaciones JSON.
-`ResultadoMigracion` es un `record` con el número de clientes y pagos migrados,
-que `Main` muestra al usuario.
+implementaciones CSV y su escritura mediante las implementaciones JSON. Se crea
+con el directorio de destino configurado por `Main`;
+`migrar(String directorioCsv)` recibe el directorio CSV de origen.
+`necesitaMigracion()` indica si falta alguno de los ficheros JSON de destino.
 
-La clase de migración construye directamente las implementaciones concretas CSV
-y JSON; no recibe esos almacenes mediante la interfaz `Almacenamiento<T>`.
-Migra cada conjunto solo si no existe el fichero JSON correspondiente y devuelve
-cero como cantidad migrada cuando ese fichero ya existe.
+El migrador construye directamente implementaciones concretas. Comprueba cada
+fichero JSON de destino mediante `existeFichero()` y migra por separado cada
+conjunto cuyo destino no exista. `ResultadoMigracion` es un `record` con el número
+de clientes y pagos migrados, que `AsistenteMigracionCsvJson` muestra al usuario.
 
 ## Flujo de datos durante una ejecución
 
-1. Los almacenamientos JSON se configuran en `datos/`.
-2. Los gestores cargan desde ellos los clientes y pagos al construirse.
-3. `MenuPrincipal` recoge las acciones y entradas del usuario y delega las
-   operaciones en los gestores.
-4. Los cambios se mantienen en las colecciones en memoria.
-5. Al elegir salir, `MenuPrincipal` llama a `finalizarEjecucion()` en ambos
-   gestores.
-6. Cada gestor guarda su colección completa en el almacenamiento JSON.
+1. `Main` configura `DIRECTORIO_ALMACENAMIENTO` como `datos/` y lo comparte
+   entre los almacenamientos JSON de los gestores y el migrador.
+2. `AsistenteMigracionCsvJson` consulta si falta algún JSON de destino. Si falta,
+   pregunta si se desea migrar y, en caso afirmativo, solicita el directorio CSV.
+3. `MigracionCsvToJson` lee los CSV desde el directorio indicado y escribe los
+   JSON que falten en `DIRECTORIO_ALMACENAMIENTO`.
+4. Los gestores cargan los clientes y pagos desde esos almacenamientos JSON al
+   construirse.
+5. `MenuPrincipal` recoge las acciones del usuario y delega las operaciones en
+   los gestores; los cambios se mantienen en memoria.
+6. Al elegir salir, `MenuPrincipal` llama a `finalizarEjecucion()` en ambos
+   gestores, que guardan sus colecciones completas en el almacenamiento JSON.
 
 ## Particularidades y limitaciones del código actual
 
-- Si falta cualquiera de los ficheros JSON, se ofrece migrar. Sin embargo,
-  después de migrar, `Main` continúa utilizando los almacenamientos JSON que
-  había creado al inicio, configurados en `datos/`. Si el usuario indicó otro
-  directorio para la migración, los ficheros migrados pueden quedar en ese otro
-  directorio y no ser los que utilizan los gestores durante esa ejecución.
-- La migración conoce directamente las clases concretas de almacenamiento CSV y
-  JSON, y su decisión de ejecución se coordina desde `Main`.
+- La migración depende directamente de implementaciones concretas CSV y JSON;
+  la interacción de consola queda separada en `AsistenteMigracionCsvJson` y la
+  decisión de persistencia en `MigracionCsvToJson`.
 - Los gestores entregan sus colecciones internas a quien las consulta; por
   tanto, quien recibe una colección puede modificarla.
 - La persistencia ordinaria se realiza al salir guardando la colección completa,

@@ -7,51 +7,48 @@ import es.iesluisbraille.accesodatos.almacenamiento.json.PagoJsonAlmacenamiento;
 import es.iesluisbraille.accesodatos.entidades.Cliente;
 import es.iesluisbraille.accesodatos.entidades.Pago;
 
-import java.util.List;
+import java.util.Collection;
 
 public class MigracionCsvToJson {
-    public final ClienteCsvAlmacenamiento clienteCsvAlmacenamiento;
-    public final ClienteJsonAlmacenamiento clienteJsonAlmacenamiento;
+    private final ClienteJsonAlmacenamiento clienteJsonAlmacenamiento;
+    private final PagoJsonAlmacenamiento pagoJsonAlmacenamiento;
 
-    public final PagoCsvAlmacenamiento pagoCsvAlmacenamiento;
-    public final PagoJsonAlmacenamiento pagoJsonAlmacenamiento;
-
-    public MigracionCsvToJson(String directorioDatos) {
-        this.clienteCsvAlmacenamiento = new ClienteCsvAlmacenamiento(directorioDatos);
-        this.clienteJsonAlmacenamiento = new ClienteJsonAlmacenamiento(directorioDatos);
-
-        this.pagoCsvAlmacenamiento = new PagoCsvAlmacenamiento(directorioDatos);
-        this.pagoJsonAlmacenamiento = new PagoJsonAlmacenamiento(directorioDatos);
+    public MigracionCsvToJson(String directorioDestino) {
+        this.clienteJsonAlmacenamiento = new ClienteJsonAlmacenamiento(directorioDestino);
+        this.pagoJsonAlmacenamiento = new PagoJsonAlmacenamiento(directorioDestino);
     }
 
-    public ResultadoMigracion migrar() {
-        int clientesMigrados = migrarClientes();
-        int pagosMigrados = migrarPagos();
+    public boolean necesitaMigracion() {
+        return !clienteJsonAlmacenamiento.existeFichero()
+                || !pagoJsonAlmacenamiento.existeFichero();
+    }
+
+    public ResultadoMigracion migrar(String directorioCsv) {
+        int clientesMigrados = migrarClientes(directorioCsv);
+        int pagosMigrados = migrarPagos(directorioCsv);
 
         return new ResultadoMigracion(clientesMigrados, pagosMigrados);
     }
 
-    private int migrarClientes() {
-        List<Cliente> clientesParaMigrar = (List<Cliente>) clienteCsvAlmacenamiento.obtenerTodos();
-        int clientesMigrados = 0;
-
-        if (!clienteJsonAlmacenamiento.existeFicheroAlmacenamiento()) {
-            clientesMigrados = clientesParaMigrar.size();
-            clienteJsonAlmacenamiento.guardarTodos(clientesParaMigrar);
+    private int migrarClientes(String directorioCsv) {
+        if (clienteJsonAlmacenamiento.existeFichero()) {
+            return 0;
         }
 
-        return clientesMigrados;
+        Collection<Cliente> clientesParaMigrar =
+                new ClienteCsvAlmacenamiento(directorioCsv).obtenerTodos();
+        clienteJsonAlmacenamiento.guardarTodos(clientesParaMigrar);
+        return clientesParaMigrar.size();
     }
 
-    private int migrarPagos() {
-        List<Pago> pagosParaMigrar = (List<Pago>) pagoCsvAlmacenamiento.obtenerTodos();
-        int pagosMigrados = 0;
-
-        if (!pagoJsonAlmacenamiento.existeFicheroAlmacenamiento()) {
-            pagosMigrados = pagosParaMigrar.size();
-            pagoJsonAlmacenamiento.guardarTodos(pagosParaMigrar);
+    private int migrarPagos(String directorioCsv) {
+        if (pagoJsonAlmacenamiento.existeFichero()) {
+            return 0;
         }
 
-        return pagosMigrados;
+        Collection<Pago> pagosParaMigrar =
+                new PagoCsvAlmacenamiento(directorioCsv).obtenerTodos();
+        pagoJsonAlmacenamiento.guardarTodos(pagosParaMigrar);
+        return pagosParaMigrar.size();
     }
 }

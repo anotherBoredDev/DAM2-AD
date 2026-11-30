@@ -34,8 +34,7 @@ public class ClienteJsonAlmacenamiento implements Almacenamiento<Cliente> {
         }
     }
 
-    @Override
-    public boolean existeFicheroAlmacenamiento() {
+    public boolean existeFichero() {
         return Files.exists(fichero);
     }
 
