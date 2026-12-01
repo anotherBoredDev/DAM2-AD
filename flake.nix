@@ -22,6 +22,7 @@
           pkgs.maven
           pkgs.gradle
           pkgs.intellij-idea
+          pkgs.opencode
           pkgs.opencode-desktop
         ];
 
