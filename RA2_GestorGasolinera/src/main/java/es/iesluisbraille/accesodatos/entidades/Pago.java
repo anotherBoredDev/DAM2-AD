@@ -3,7 +3,7 @@ package es.iesluisbraille.accesodatos.entidades;
 import java.time.LocalDate;
 import java.util.Objects;
 
-public class Pago implements Comparable<Pago> {
+public final class Pago implements Comparable<Pago> {
     private final int id;
     private final int idCliente;
     private final LocalDate fecha;

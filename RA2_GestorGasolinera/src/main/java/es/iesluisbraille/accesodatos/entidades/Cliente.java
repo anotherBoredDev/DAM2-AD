@@ -2,7 +2,7 @@ package es.iesluisbraille.accesodatos.entidades;
 
 import java.util.Objects;
 
-public class Cliente implements Comparable<Cliente> {
+public final class Cliente implements Comparable<Cliente> {
     private final int id;
     private final String nombre;
     private final String telefono;
