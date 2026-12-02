@@ -47,3 +47,29 @@ CREATE TABLE ficha_facturacion (
     CONSTRAINT chk_ficha_texto_pie_no_vacio
         CHECK (TRIM(texto_pie) <> '')
 ) ENGINE=InnoDB;
+
+CREATE TABLE surtidor (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    codigo_equipo VARCHAR(30) NOT NULL,
+    numero_visible INT UNSIGNED NOT NULL,
+    tipo_combustible VARCHAR(20) NOT NULL,
+    estado_servicio VARCHAR(20) NOT NULL,
+    gasolinera_id INT UNSIGNED NOT NULL,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_surtidor_codigo_equipo (codigo_equipo),
+    UNIQUE KEY uk_surtidor_gasolinera_numero (gasolinera_id, numero_visible),
+    CONSTRAINT fk_surtidor_gasolinera
+        FOREIGN KEY (gasolinera_id)
+        REFERENCES gasolinera (id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT,
+    CONSTRAINT chk_surtidor_codigo_equipo_no_vacio
+        CHECK (TRIM(codigo_equipo) <> ''),
+    CONSTRAINT chk_surtidor_numero_visible
+        CHECK (numero_visible >= 1),
+    CONSTRAINT chk_surtidor_tipo_combustible
+        CHECK (tipo_combustible IN ('GASOLINA95', 'DIESEL')),
+    CONSTRAINT chk_surtidor_estado_servicio
+        CHECK (estado_servicio IN ('EN_SERVICIO', 'AVERIADO'))
+) ENGINE=InnoDB;
