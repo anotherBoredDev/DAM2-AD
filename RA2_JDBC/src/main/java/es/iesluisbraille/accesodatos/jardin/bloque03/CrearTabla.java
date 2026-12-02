@@ -27,6 +27,7 @@ public final class CrearTabla {
                     """;
             // execute acepta cualquier tipo de SQL. Su booleano indica si el primer
             // resultado es un ResultSet; CREATE TABLE no produce filas y devuelve false.
+
             boolean devuelveFilas = sentencia.execute(ddl);
             System.out.println("CREATE TABLE devuelve filas: " + devuelveFilas);
 
