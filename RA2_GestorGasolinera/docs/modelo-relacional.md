@@ -25,15 +25,16 @@ Guarda la configuración de emisión de tickets de una estación concreta.
 
 | Columna | Tipo | Obligatoria | Predeterminado | Uso y restricciones |
 |---|---|---|---|---|
-| `gasolinera_id` | `INT UNSIGNED` | Sí | Ninguno | Identificador técnico compartido y clave primaria de la ficha; referencia a `gasolinera(id)`. |
+| `id` | `INT UNSIGNED AUTO_INCREMENT` | Sí | Automático desde 1 | Identificador técnico de la ficha. |
+| `gasolinera_id` | `INT UNSIGNED` | Sí | Ninguno | Referencia a `gasolinera(id)`; tiene restricción `UNIQUE`. |
 | `codigo_configuracion` | `VARCHAR(30)` | Sí | Ninguno | Código visible y único para soporte. |
 | `serie_tickets` | `VARCHAR(20)` | Sí | Ninguno | Serie utilizada en los tickets. |
 | `siguiente_numero` | `INT UNSIGNED` | Sí | `1` | Próximo número de ticket; debe ser mayor o igual que 1. |
 | `texto_pie` | `VARCHAR(255)` | Sí | Ninguno | Texto que aparecerá al pie de los justificantes. |
 
-`gasolinera_id` es simultáneamente clave primaria y clave foránea. Esta clave compartida hace que una ficha no pueda existir sin su estación y que una estación tenga como máximo una ficha. No garantiza por sí sola que toda estación tenga ficha: esa parte se consigue confirmando el alta de estación y ficha en una única transacción de aplicación.
+`id` es la clave primaria técnica de la ficha. `gasolinera_id` es obligatoria, única y clave foránea hacia `gasolinera(id)`. Esta combinación impide fichas huérfanas y hace que una estación tenga como máximo una ficha. No garantiza por sí sola que toda estación tenga ficha: esa parte se consigue confirmando el alta de estación y ficha en una única transacción de aplicación.
 
-La columna `codigo_configuracion` es la referencia visible de la ficha; no sustituye al identificador técnico compartido.
+La columna `codigo_configuracion` es la referencia visible de la ficha; no sustituye a `id` ni a `gasolinera_id`.
 
 ## Tabla `surtidor`
 

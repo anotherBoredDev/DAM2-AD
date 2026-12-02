@@ -6,13 +6,15 @@ public final class FichaFacturacion {
     private final String serieTickets;
     private final long siguienteNumero;
     private final String textoPie;
+    private final Gasolinera gasolinera;
 
     public FichaFacturacion(
             Long id,
             String codigoConfiguracion,
             String serieTickets,
             long siguienteNumero,
-            String textoPie
+            String textoPie,
+            Gasolinera gasolinera
     ) {
         if (id != null && id <= 0) {
             throw new IllegalArgumentException("El id debe ser positivo cuando está informado");
@@ -25,11 +27,19 @@ public final class FichaFacturacion {
         this.serieTickets = textoObligatorio(serieTickets, "La serie de tickets");
         this.siguienteNumero = siguienteNumero;
         this.textoPie = textoObligatorio(textoPie, "El texto del pie");
+        this.gasolinera = valorObligatorio(gasolinera, "La gasolinera");
     }
 
     private static String textoObligatorio(String valor, String nombreCampo) {
         if (valor == null || valor.isBlank()) {
             throw new IllegalArgumentException(nombreCampo + " no puede estar vacío");
+        }
+        return valor;
+    }
+
+    private static <T> T valorObligatorio(T valor, String nombreCampo) {
+        if (valor == null) {
+            throw new IllegalArgumentException(nombreCampo + " es obligatoria");
         }
         return valor;
     }
@@ -52,5 +62,9 @@ public final class FichaFacturacion {
 
     public String getTextoPie() {
         return textoPie;
+    }
+
+    public Gasolinera getGasolinera() {
+        return gasolinera;
     }
 }

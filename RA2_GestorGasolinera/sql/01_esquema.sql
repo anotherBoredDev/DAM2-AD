@@ -25,13 +25,15 @@ CREATE TABLE gasolinera (
 ) ENGINE=InnoDB;
 
 CREATE TABLE ficha_facturacion (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     gasolinera_id INT UNSIGNED NOT NULL,
     codigo_configuracion VARCHAR(30) NOT NULL,
     serie_tickets VARCHAR(20) NOT NULL,
     siguiente_numero INT UNSIGNED NOT NULL DEFAULT 1,
     texto_pie VARCHAR(255) NOT NULL,
 
-    PRIMARY KEY (gasolinera_id),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_ficha_gasolinera (gasolinera_id),
     UNIQUE KEY uk_ficha_codigo_configuracion (codigo_configuracion),
     CONSTRAINT fk_ficha_gasolinera
         FOREIGN KEY (gasolinera_id)
