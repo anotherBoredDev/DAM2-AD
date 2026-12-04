@@ -60,20 +60,19 @@ public class Main {
 
             // --- GROUP BY y HAVING: especies abundantes ---
             try (ResultSet filas = sentencia.executeQuery("""
-                    SELECT a.id, a.nombre, p.nombre AS nombre_parcela
-                    FROM arbol a
-                    JOIN parcela p ON a.parcela_id = p.id
-                    ORDER BY p.nombre
-                    LIMIT 5
+                    SELECT especie, count(*) as cantidad
+                    FROM arbol
+                    GROUP BY especie
+                    HAVING count(*) >= 100
+                    ORDER BY cantidad DESC, especie
                     """)) {
                 System.out.println("--- Consulta 3: GROUP BY y HAVING ---");
                 while (filas.next()) {
-                    int id = filas.getInt("id");
-                    String nombre = filas.getString("nombre");
-                    String nombreParcela = filas.getString("nombre_parcela");
+                    String especie = filas.getString("especie");
+                    int cantidad = filas.getInt("cantidad");
 
-                    System.out.printf("%d | %s | %s%n",
-                            id, nombre, nombreParcela);
+                    System.out.printf("%s| %d%n",
+                            especie, cantidad);
                 }
                 System.out.println();
             }
