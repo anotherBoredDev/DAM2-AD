@@ -1,5 +1,7 @@
 package es.iesluisbraille.accesodatos.jardin.bloque03;
 
+import es.iesluisbraille.accesodatos.Arbol;
+
 import java.sql.*;
 
 public class Main {
@@ -76,8 +78,65 @@ public class Main {
                 }
                 System.out.println();
             }
+
+            // --- Subconsulta: árboles por encima de la media ---
+            try (ResultSet filas = sentencia.executeQuery("""
+                    SELECT id, nombre, altura
+                    FROM arbol
+                    WHERE altura > (select avg(altura) FROM arbol)
+                    ORDER BY altura DESC, id
+                    LIMIT 10
+                    """)) {
+                System.out.println("--- Consulta 4: Subconsulta ---");
+                while (filas.next()) {
+                    int id = filas.getInt("id");
+                    String nombre = filas.getString("nombre");
+                    double altura = filas.getDouble("altura");
+
+
+                    System.out.printf("%d | %s | %.2f m%n",
+                            id, nombre, altura);
+                }
+                System.out.println();
+            }
+
+            // --- De una fila a un objeto Árbol ---
+            System.out.println("--- Consulta 5: Subconsulta ---");
+            Arbol a = buscarArbol(conexion);
+            if (a != null) {
+                System.out.println(a);
+            } else {
+                System.out.println("No se ha encontrado el árbol");
+            }
+            System.out.println();
         } catch (SQLException e) {
             System.err.println("Error SQL: " + e.getMessage());
         }
+    }
+
+    private static Arbol buscarArbol(Connection conexion) throws SQLException {
+        try (Statement sentencia = conexion.createStatement()) {
+            try (ResultSet fila = sentencia.executeQuery("""
+                    SELECT id, nombre, especie, edad, altura
+                    FROM arbol
+                    WHERE id = 4
+                    """)) {
+                if (fila.next()) {
+                    int id = fila.getInt("id");
+                    String nombre = fila.getString("nombre");
+                    String especie = fila.getString("especie");
+                    int edad = fila.getInt("edad");
+                    double altura = fila.getDouble("altura");
+
+                    return new Arbol(id, nombre, especie, edad, altura);
+                } else {
+                    return null;
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error SQL: " + e.getMessage());
+        }
+
+        return null;
     }
 }
