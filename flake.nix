@@ -13,7 +13,6 @@
         inherit system;
         config.allowUnfree = true;
       };
-
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -23,7 +22,6 @@
           pkgs.gradle
           pkgs.intellij-idea
           pkgs.opencode
-          pkgs.opencode-desktop
         ];
 
         shellHook = ''
