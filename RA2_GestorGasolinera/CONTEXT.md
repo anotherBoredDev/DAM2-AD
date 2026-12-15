@@ -2,22 +2,23 @@
 
 ## Propósito y estado
 
-Aplicación de consola para registrar y consultar clientes y pagos de repostaje. Mantiene los datos en memoria mientras se ejecuta y los persiste en ficheros CSV o JSON.
+Aplicación de consola para registrar y consultar clientes y pagos de repostaje. El flujo operativo existente mantiene esos datos en memoria mientras se ejecuta y los persiste en ficheros CSV o JSON.
 
-La aplicación actual no utiliza una base de datos ni implementa acceso JDBC.
+El proyecto también contiene el modelo Java y el diseño relacional inicial de estaciones, fichas de facturación y surtidores. Ese modelo todavía no está conectado al flujo de consola ni dispone de operaciones de persistencia JDBC. La dependencia del driver MySQL permite preparar esa integración, pero por sí sola no implica que haya conexiones o consultas JDBC implementadas.
 
 ## Tecnologías y organización
 
 - Java 21 y Maven.
+- MySQL Connector/J 26.10.0 como dependencia; no hay actualmente implementación de acceso JDBC.
 - Pruebas con JUnit Jupiter 5.12.2, ejecutadas mediante Maven Surefire 3.5.3.
 - El paquete base es `es.iesluisbraille.accesodatos`; `Main` permanece en este
   paquete como punto de entrada y lugar de composición de dependencias.
 - Las clases se organizan en subpaquetes según su responsabilidad:
-  - `entidades`: `Cliente` y `Pago`.
+  - `entidades`: `Cliente`, `Pago`, `Gasolinera`, `FichaFacturacion`, `Surtidor` y los enums `TipoCombustible` y `EstadoServicio`.
   - `gestores`: `ClienteGestor` y `PagoGestor`.
   - `almacenamiento`: la interfaz genérica `Almacenamiento<T>`.
   - `almacenamiento.csv` y `almacenamiento.json`: implementaciones de almacenamiento
-    para cada entidad y formato.
+    para `Cliente` y `Pago` en sus respectivos formatos.
   - `consola`: `MenuPrincipal`, `LectorConsola` y `AsistenteMigracionCsvJson`.
   - `migracion`: `MigracionCsvToJson` y `ResultadoMigracion`.
 - Los ficheros de datos de la ejecución normal se guardan en `datos/`.
@@ -134,13 +135,46 @@ almacenamiento común.
 - `Cliente`: contiene `id`, `nombre`, `telefono` y `matricula`.
 - `Pago`: contiene `id`, `idCliente`, `fecha`, `importe`, `litros` y
   `combustible`.
+- `Gasolinera`: contiene `id`, código interno, nombre comercial, dirección,
+  teléfono y fecha de apertura.
+- `FichaFacturacion`: contiene su `id`, código de configuración, serie,
+  siguiente número, texto de pie y una referencia a `Gasolinera`.
+- `Surtidor`: contiene su `id`, código de equipo, número visible, tipo de
+  combustible, estado de servicio y una referencia a `Gasolinera`.
+- `TipoCombustible` y `EstadoServicio` limitan los valores del surtidor.
 
-Ambas clases tienen atributos finales y se construyen con todos sus datos. Los
-identificadores se calculan en los gestores buscando el mayor identificador
-cargado y sumándole uno.
+`Cliente` y `Pago` tienen atributos finales y se construyen con todos sus datos.
+Sus identificadores se calculan en los gestores buscando el mayor identificador
+cargado y sumándole uno. `Pago` representa la relación con un cliente mediante
+`idCliente`, no mediante una referencia directa a un objeto `Cliente`.
 
-`Pago` representa un pago asociado a un cliente mediante su identificador, no
-mediante una referencia directa a un objeto `Cliente`.
+`Gasolinera`, `FichaFacturacion` y `Surtidor` son clases finales con atributos
+finales y validación local en sus constructores. Sus identificadores `Long`
+pueden ser nulos antes de la persistencia para representar que MySQL aún no ha
+generado el valor. `FichaFacturacion` y `Surtidor` mantienen una referencia
+unidireccional a `Gasolinera`; `Gasolinera` no contiene colecciones inversas de
+esas entidades. La validación Java cubre datos locales, no unicidad ni reglas
+que dependen de varias filas.
+
+### Esquema relacional actual de estaciones
+
+El esquema SQL se encuentra en `sql/01_esquema.sql` y el diccionario y las
+reglas de diseño correspondientes están en `docs/modelo-relacional.md`. El
+alcance actual del esquema se limita a `gasolinera`, `ficha_facturacion` y
+`surtidor`; todavía no incluye las demás áreas de la ampliación descrita en
+`PRACTICA.md`.
+
+Las tres tablas usan claves primarias técnicas autoincrementales. Los códigos
+de negocio conservan su propia unicidad. Las claves foráneas impiden fichas y
+surtidores huérfanos; la restricción única de `ficha_facturacion.gasolinera_id`
+limita a una ficha por estación. No garantiza por sí sola que toda estación
+tenga ficha. De igual modo, el esquema no garantiza que una estación conserve
+al menos un surtidor. El documento relacional especifica que esas cardinalidades
+mínimas deben respetarse al coordinar las altas, bajas o traslados en una
+transacción de aplicación.
+
+El esquema usa tablas InnoDB. No hay todavía scripts de datos, comprobaciones o
+triggers para estas entidades ni operaciones Java que ejecuten el esquema.
 
 ### Migración CSV a JSON (`es.iesluisbraille.accesodatos.migracion`)
 
@@ -179,7 +213,13 @@ de clientes y pagos migrados, que `AsistenteMigracionCsvJson` muestra al usuario
   tanto, quien recibe una colección puede modificarla.
 - La persistencia ordinaria se realiza al salir guardando la colección completa,
   no inmediatamente después de cada operación.
-- Las entidades y los pagos usan `float` para importes y litros.
+- `Pago` usa `float` para importes y litros; las nuevas entidades de estaciones
+  no participan en el flujo de persistencia CSV/JSON.
+- Aunque el proyecto incluye el driver MySQL y un esquema SQL parcial, la
+  aplicación todavía no abre conexiones ni ejecuta consultas JDBC.
+- El esquema relacional documentado cubre estaciones, fichas de facturación y
+  surtidores; el resto del modelo de `PRACTICA.md`, incluido el personal, está
+  pendiente de diseño e integración.
 
 Estas particularidades describen el comportamiento actual; no constituyen una
 propuesta de refactorización.
